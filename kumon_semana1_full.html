@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Treino Kumon — Semana 1</title>
+  <style>
+    body { font-family: system-ui, -apple-system, Arial, sans-serif; margin: 18px; line-height: 1.3; }
+    .card { border: 1px solid #ddd; border-radius: 12px; padding: 14px; margin-bottom: 14px; }
+    h1 { font-size: 20px; margin: 0 0 8px; }
+    h2 { font-size: 16px; margin: 0 0 10px; }
+    .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    .row > * { flex: 1; min-width: 160px; }
+    input[type="text"], input[type="number"] { width: 100%; padding: 10px; border-radius: 10px; border: 1px solid #ccc; font-size: 16px; }
+    select { width:100%; padding:10px; border-radius:10px; border:1px solid #ccc; font-size:16px; }
+    button { padding: 10px 12px; border: 0; border-radius: 10px; cursor: pointer; font-size: 16px; }
+    button.primary { background: #111; color: #fff; }
+    button.secondary { background: #eee; }
+    .q { display: grid; grid-template-columns: 1fr 110px; gap: 10px; padding: 8px 0; border-bottom: 1px dashed #eee; }
+    .q:last-child { border-bottom: 0; }
+    .meta { display: flex; gap: 12px; flex-wrap: wrap; }
+    .pill { background: #f5f5f5; padding: 6px 10px; border-radius: 999px; }
+    .ok { color: #0a7; font-weight: 700; }
+    .bad { color: #c22; font-weight: 700; }
+    .small { font-size: 13px; color: #555; }
+  </style>
+</head>
+<body>
+  <h1>Treino Kumon — Semana 1 (Eletrônico)</h1>
+
+  <div class="card">
+    <div class="row">
+      <div>
+        <label><b>Nome da criança</b></label>
+        <input id="student" type="text" placeholder="Ex.: Filho 1" />
+        <div class="small">Use um nome diferente para cada criança para registrar o melhor tempo.</div>
+      </div>
+      <div>
+        <label><b>Selecione o dia</b></label>
+        <select id="day">
+          <option value="seg">Segunda (Somas)</option>
+          <option value="ter">Terça (Subtrações)</option>
+          <option value="qua">Quarta (Misto)</option>
+          <option value="qui">Quinta (Raciocínio)</option>
+          <option value="sex">Sexta (Revisão)</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="meta" style="margin-top:10px;">
+      <div class="pill">⏱️ Tempo: <span id="timer">00:00</span></div>
+      <div class="pill">🏆 Melhor tempo: <span id="best">—</span></div>
+      <div class="pill">✅ Acertos: <span id="score">—</span></div>
+    </div>
+
+    <div class="row" style="margin-top:12px;">
+      <button class="primary" id="startBtn">Começar</button>
+      <button class="secondary" id="finishBtn" disabled>Finalizar & Corrigir</button>
+      <button class="secondary" id="resetBtn">Limpar respostas</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Contas</h2>
+    <div id="questions"></div>
+  </div>
+
+  <div class="card">
+    <h2>Problema do dia</h2>
+    <div id="problemText" style="margin-bottom:8px;"></div>
+    <div class="row">
+      <div>
+        <label><b>Resposta</b></label>
+        <input id="problemAns" type="number" inputmode="numeric" />
+      </div>
+    </div>
+    <div id="report" style="margin-top:12px;"></div>
+  </div>
+
+<script>
+  const DATA = {
+    seg: {
+      qs: [
+        ["8 + 7", 15], ["9 + 6", 15], ["5 + 9", 14], ["7 + 8", 15], ["6 + 7", 13],
+        ["4 + 9", 13], ["8 + 6", 14], ["5 + 7", 12], ["9 + 5", 14], ["7 + 6", 13],
+      ],
+      problem: "Ana tinha 12 balas. Ganhou mais 9. Quantas tem agora?",
+      pAns: 21
+    },
+    ter: {
+      qs: [
+        ["15 − 7", 8], ["14 − 6", 8], ["13 − 5", 8], ["12 − 4", 8], ["16 − 8", 8],
+        ["17 − 9", 8], ["18 − 7", 11], ["20 − 9", 11], ["19 − 6", 13], ["14 − 5", 9],
+      ],
+      problem: "Pedro tinha 20 figurinhas. Perdeu 7. Quantas sobraram?",
+      pAns: 13
+    },
+    qua: {
+      qs: [
+        ["9 + 7", 16], ["16 − 8", 8], ["6 + 8", 14], ["15 − 6", 9], ["7 + 9", 16],
+        ["18 − 9", 9], ["5 + 6", 11], ["14 − 7", 7], ["8 + 9", 17], ["17 − 8", 9],
+      ],
+      problem: "Maria tinha 10 lápis. Ganhou 6. Deu 4. Quantos ficaram?",
+      pAns: 12
+    },
+    qui: {
+      qs: [
+        ["7 + 7", 14], ["16 − 7", 9], ["8 + 6", 14], ["14 − 5", 9],
+        ["9 + 8", 17], ["18 − 6", 12], ["6 + 9", 15], ["15 − 7", 8],
+      ],
+      problem: "João tinha 24 balas. Deu metade ao amigo. Depois ganhou mais 6. Quantas tem agora?",
+      pAns: 18
+    },
+    sex: {
+      qs: [
+        ["9 + 8", 17], ["17 − 9", 8], ["6 + 7", 13], ["15 − 8", 7],
+        ["8 + 5", 13], ["14 − 6", 8], ["7 + 9", 16], ["16 − 7", 9],
+      ],
+      problem: "Lucas tinha 30 reais. Gastou 12. Depois ganhou 5. Com quanto ficou?",
+      pAns: 23
+    }
+  };
+
+  const el = (id) => document.getElementById(id);
+  const daySel = el("day");
+  const qWrap = el("questions");
+  const probText = el("problemText");
+  const probAns = el("problemAns");
+  const report = el("report");
+  const timerEl = el("timer");
+  const bestEl = el("best");
+  const scoreEl = el("score");
+  const startBtn = el("startBtn");
+  const finishBtn = el("finishBtn");
+  const resetBtn = el("resetBtn");
+  const studentEl = el("student");
+
+  let t0 = null;
+  let tInt = null;
+
+  function fmt(ms) {
+    const s = Math.floor(ms / 1000);
+    const mm = String(Math.floor(s / 60)).padStart(2, "0");
+    const ss = String(s % 60).padStart(2, "0");
+    return `${mm}:${ss}`;
+  }
+
+  function keyBest() {
+    const name = (studentEl.value || "sem_nome").trim().toLowerCase();
+    return `kumon_best_${daySel.value}_${name}`;
+  }
+
+  function loadBest() {
+    const v = localStorage.getItem(keyBest());
+    bestEl.textContent = v ? v : "—";
+  }
+
+  function render() {
+    const d = DATA[daySel.value];
+    qWrap.innerHTML = "";
+    probText.textContent = d.problem;
+    probAns.value = "";
+    report.innerHTML = "";
+    scoreEl.textContent = "—";
+    timerEl.textContent = "00:00";
+    finishBtn.disabled = true;
+
+    d.qs.forEach((item, idx) => {
+      const [label] = item;
+      const div = document.createElement("div");
+      div.className = "q";
+      div.innerHTML = `
+        <div><b>${idx + 1})</b> ${label}</div>
+        <div><input type="number" inputmode="numeric" id="a_${idx}" placeholder="resp." /></div>
+      `;
+      qWrap.appendChild(div);
+    });
+
+    loadBest();
+  }
+
+  function start() {
+    if (!studentEl.value.trim()) {
+      alert("Digite o nome da criança (ex.: Filho 1) para registrar o melhor tempo.");
+      return;
+    }
+    report.innerHTML = "";
+    scoreEl.textContent = "—";
+    t0 = Date.now();
+    finishBtn.disabled = false;
+    startBtn.disabled = true;
+
+    if (tInt) clearInterval(tInt);
+    tInt = setInterval(() => {
+      timerEl.textContent = fmt(Date.now() - t0);
+    }, 250);
+  }
+
+  function parseBest(mmss) {
+    const [m, s] = mmss.split(":").map(Number);
+    return (m * 60 + s) * 1000;
+  }
+
+  function finish() {
+    const d = DATA[daySel.value];
+    const elapsed = Date.now() - t0;
+    if (tInt) clearInterval(tInt);
+    timerEl.textContent = fmt(elapsed);
+    startBtn.disabled = false;
+    finishBtn.disabled = true;
+
+    let correct = 0;
+    let total = d.qs.length + 1;
+    let wrongList = [];
+
+    d.qs.forEach((item, idx) => {
+      const ans = Number(el(`a_${idx}`).value);
+      const ok = ans === item[1];
+      if (ok) correct++;
+      else wrongList.push(`${idx + 1}) ${item[0]} = ${item[1]} (você marcou ${isNaN(ans) ? "—" : ans})`);
+    });
+
+    const p = Number(probAns.value);
+    const pOk = p === d.pAns;
+    if (pOk) correct++;
+    else wrongList.push(`Problema: resposta correta = ${d.pAns} (você marcou ${isNaN(p) ? "—" : p})`);
+
+    scoreEl.textContent = `${correct}/${total}`;
+
+    // melhor tempo só com 100% de acerto
+    if (correct === total) {
+      const prev = localStorage.getItem(keyBest());
+      if (!prev || elapsed < parseBest(prev)) {
+        localStorage.setItem(keyBest(), fmt(elapsed));
+      }
+      loadBest();
+    }
+
+    report.innerHTML = `
+      <div><b>Resultado:</b> ${correct === total ? '<span class="ok">Perfeito!</span>' : '<span class="bad">Tem erros — vamos corrigir.</span>'}</div>
+      <div class="small">Regra: só registra “melhor tempo” quando acerta tudo.</div>
+      ${wrongList.length ? `<div style="margin-top:10px;"><b>Erros:</b><br>${wrongList.map(x => "• " + x).join("<br>")}</div>` : ""}
+    `;
+  }
+
+  function reset() {
+    const d = DATA[daySel.value];
+    d.qs.forEach((_, idx) => el(`a_${idx}`).value = "");
+    probAns.value = "";
+    report.innerHTML = "";
+    scoreEl.textContent = "—";
+  }
+
+  daySel.addEventListener("change", () => { startBtn.disabled = false; render(); });
+  studentEl.addEventListener("input", loadBest);
+  startBtn.addEventListener("click", start);
+  finishBtn.addEventListener("click", finish);
+  resetBtn.addEventListener("click", reset);
+
+  render();
+</script>
+</body>
+</html>
